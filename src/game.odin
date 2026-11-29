@@ -113,11 +113,21 @@ LOOK_SENSITIVITY :: 0.01
 ROTATION_SPEED :: f32(90) * linalg.RAD_PER_DEG
 
 game_init :: proc() {
-    init_scene()
+    main_init_scene()
+    lighting_init_scene()
 }
 
 game_update :: proc(delta_time: f32) {
-    update_scene(delta_time)
+
+    switch g.current_scene {
+        case .None:
+            break;
+        case .Main:
+            main_update_scene(delta_time)
+        case .Lighting:
+            lighting_update_scene(delta_time)
+
+    }
 }
 
 update_camera :: proc(dt: f32) {
@@ -156,7 +166,9 @@ game_render :: proc(cmd_buf: ^sdl.GPUCommandBuffer, swapchain_tex: ^sdl.GPUTextu
         case .None:
             break;
         case .Main:
-            render_scene(cmd_buf, swapchain_tex)
+            main_render_scene(cmd_buf, swapchain_tex)
+        case .Lighting:
+            lighting_render_scene(cmd_buf, swapchain_tex)
     }
 }
 

@@ -41,6 +41,7 @@ Texture_Id :: enum {
 Scenes :: enum {
     None,
     Main,
+    Lighting,
 }
 
 sdl_assert :: proc(ok: bool) {

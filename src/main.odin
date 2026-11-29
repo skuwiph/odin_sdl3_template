@@ -180,7 +180,15 @@ main :: proc() {
 
         // Test
         if g.key_down[.KP_ENTER] {
-            g.current_scene = .Main
+            switch(g.current_scene) {
+                case .None:
+                    fallthrough
+                case .Lighting:
+                    g.current_scene = .Main
+                case .Main:
+                    g.current_scene = .Lighting
+                
+            }
         }
 
 		// IMGUI
@@ -193,9 +201,15 @@ main :: proc() {
                 break;
             case Scenes.Main:
                 if g.initialised {
-                    update_scene(delta_time)
+                    main_update_scene(delta_time)
                 } else {
-                    init_scene()
+                    main_init_scene()
+                }
+            case .Lighting:
+                if g.initialised {
+                    lighting_update_scene(delta_time)
+                } else {
+                    lighting_init_scene()
                 }
         }
 
@@ -256,7 +270,9 @@ teardown :: proc() {
         case .None:
             break;
         case .Main:
-            if g.initialised do cleanup_scene()
+            if g.initialised do main_cleanup_scene()
+        case .Lighting:
+            if g.initialised do lighting_cleanup_scene()
     }
 
     log.debug("Closing!")

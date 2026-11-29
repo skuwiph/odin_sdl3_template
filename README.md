@@ -26,10 +26,10 @@ Checkout Presentation Mode for logical width/height scaling
 * std140 alignment illustrator : https://maraneshi.github.io/HLSL-ConstantBufferLayoutVisualizer/
 * https://dawaralvi.github.io/sdl-gpu/
 * https://glusoft.com/sdl3-tutorials/
-
 * Water shaders
-    * https://halisavakis.com/my-take-on-shaders-water-shader/
-    * https://alextardif.com/Water.html
-
+  * https://halisavakis.com/my-take-on-shaders-water-shader/
+  * https://alextardif.com/Water.html
 * Old models
-    * \Documents\OGRE\model
+  * \Documents\OGRE\model
+* Lighting in shaders: 
+  * https://learnopengl.com/Lighting/Multiple-lights

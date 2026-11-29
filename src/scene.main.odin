@@ -7,7 +7,7 @@ import "core:slice"
 import sdl "vendor:sdl3"
 import im "shared:imgui"
 
-init_scene :: proc() {
+main_init_scene :: proc() {
     log.debug("init_scene()")
 
     setup_entity_pipeline()
@@ -78,10 +78,10 @@ init_scene :: proc() {
     g.initialised = true
 }
 
-update_scene :: proc(delta_time: f32) {
+main_update_scene :: proc(delta_time: f32) {
     if g.ui_input_mode {
         // IMGUI Controls
-        if im.Begin("Inspector") {
+        if im.Begin("Inspector - Main") {
             im.Checkbox("Rotate", &g.rotate)
             im.Checkbox("Multi-Image Skybox", &g.skybox_use_multi_image)
 
@@ -117,7 +117,7 @@ update_scene :: proc(delta_time: f32) {
     update_camera(delta_time)
 }
 
-render_scene :: proc(cmd_buf: ^sdl.GPUCommandBuffer, swapchain_tex: ^sdl.GPUTexture) {
+main_render_scene :: proc(cmd_buf: ^sdl.GPUCommandBuffer, swapchain_tex: ^sdl.GPUTexture) {
 
     aspect := f32(g.window_size.x) / f32(g.window_size.y)   
     proj_mat := linalg.matrix4_perspective_f32(linalg.to_radians(f32(70)), aspect, 0.0001, 1000)
@@ -208,7 +208,7 @@ render_scene :: proc(cmd_buf: ^sdl.GPUCommandBuffer, swapchain_tex: ^sdl.GPUText
     sdl.EndGPURenderPass(render_pass)
 }
 
-cleanup_scene :: proc() {
+main_cleanup_scene :: proc() {
     
     if sdl.WaitForGPUIdle(g.gpu) {
         if g.entity_pipeline != nil {
