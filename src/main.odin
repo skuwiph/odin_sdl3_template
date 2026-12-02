@@ -42,8 +42,12 @@ init_sdl :: proc() {
 	sdl.SetLogPriorities(.VERBOSE)
 	sdl.SetLogOutputFunction(sdl_log, &sdl_log_context)
 
+    // Must be called before Init
+    _ = sdl.SetAppMetadata("SDL3", "0.0.1", "com.electricraven.sdl3")
+
 	ok := sdl.Init({ .VIDEO })
 	if !ok do log.panicf("Could not init SDL: {}", sdl.GetError())
+
 
 	g.window = sdl.CreateWindow("SDL3", 1280, 780, {})
 	if g.window == nil do log.panicf("Could not create SDL window: {}", sdl.GetError())
@@ -59,6 +63,8 @@ init_sdl :: proc() {
 	if !ok do log.panicf("Could not SetGPUSwapchainParameters for GPU: {}", sdl.GetError())
 
 	g.swapchain_texture_format = sdl.GetGPUSwapchainTextureFormat(g.gpu, g.window)
+    
+	g.textures = make(map[Texture_Id]^sdl.GPUTexture)
 
 	init_sdl_window()
 
@@ -121,7 +127,10 @@ main :: proc() {
 	context.logger = log.create_console_logger()
 
 	init_sdl()
-	game_init()
+
+    // TODO: start the default scene
+	// game_init()
+    // init_scene()
 
 	last_ticks := sdl.GetTicks()
 
@@ -147,7 +156,6 @@ main :: proc() {
 				break main_loop
 			case .WINDOW_RESIZED:
 				log.debug("WINDOW RESIZED")
-			// init_sdl_window()
 			case .KEY_DOWN:
 				if ev.key.scancode == .ESCAPE do break main_loop
 
@@ -170,21 +178,53 @@ main :: proc() {
 			}
 		}
 
+        // Test
+        if g.key_down[.KP_ENTER] {
+            switch(g.current_scene) {
+                case .None:
+                    fallthrough
+                case .Lighting:
+                    g.current_scene = .Main
+                case .Main:
+                    g.current_scene = .Lighting
+                
+            }
+        }
+
 		// IMGUI
 		im_sdlgpu.NewFrame()
 		im_sdl.NewFrame()
 		im.NewFrame()
 
-		game_update(delta_time)
+        switch g.current_scene {
+            case Scenes.None:
+                break;
+            case Scenes.Main:
+                if g.initialised {
+                    main_update_scene(delta_time)
+                } else {
+                    main_init_scene()
+                }
+            case .Lighting:
+                if g.initialised {
+                    lighting_update_scene(delta_time)
+                } else {
+                    lighting_init_scene()
+                }
+        }
 
 		// render
 
 		// acquire command buffer
+        // This command buffer is managed by the implementation and should not be freed by the user
+        // SEE: https://wiki.libsdl.org/SDL3/SDL_AcquireGPUCommandBuffer
 		cmd_buf := sdl.AcquireGPUCommandBuffer(g.gpu)
 
 		// acquire swapchain texture
+        // The swapchain texture is managed by the implementation and must not be freed by the user. 
+        // You MUST NOT call this function from any thread other than the one that created the window.
+        // SEE: https://wiki.libsdl.org/SDL3/SDL_WaitAndAcquireGPUSwapchainTexture
 		swapchain_tex: ^sdl.GPUTexture
-
 		ok := sdl.WaitAndAcquireGPUSwapchainTexture(
 			cmd_buf,
 			g.window,
@@ -217,52 +257,24 @@ main :: proc() {
 
 		// submit command buffer
 		ok = sdl.SubmitGPUCommandBuffer(cmd_buf); sdl_assert(ok)
+        
 	}
+    log.infof("Closing after {} iterations", iterations)
 
-	log.infof("Closing after {} iterations", iterations)
+    teardown()
+}
 
-	// TODO: have an asset store of shared resources such
-	// as textures, so we only release once
+teardown :: proc() {
 
-    if sdl.WaitForGPUIdle(g.gpu) {
-        for model in g.models {
-            sdl.ReleaseGPUBuffer(g.gpu, model.mesh.index_buf)
-            sdl.ReleaseGPUBuffer(g.gpu, model.mesh.vertex_buf)
-        }
-        sdl.ReleaseGPUTexture(g.gpu, g.models[0].material.diffuse_texture)
-
-        if g.entity_pipeline != nil {
-            log.debug("RELEASE: entity_pipeline")
-            sdl.ReleaseGPUGraphicsPipeline(g.gpu, g.entity_pipeline)
-        }
-        if g.skybox_pipeline != nil {
-            log.debug("RELEASE: skybox_pipeline")
-            sdl.ReleaseGPUGraphicsPipeline(g.gpu, g.skybox_pipeline)
-        }
-        if g.light_shape_pipeline != nil {
-            log.debug("RELEASE: light_shape_pipeline")
-            sdl.ReleaseGPUGraphicsPipeline(g.gpu, g.light_shape_pipeline)
-        }
-        // None of this affects the warns at the end about live objects!
-        if g.depth_texture != nil {
-            log.debug("RELEASE: Releasing depth_texture")
-            sdl.ReleaseGPUTexture(g.gpu, g.depth_texture)
-        } 
-        if g.default_sampler != nil {
-            log.debug("RELEASE: default_sampler")
-            sdl.ReleaseGPUSampler(g.gpu, g.default_sampler)
-        }
-        if g.window != nil {
-            log.debug("RELEASE: window from device")    
-            sdl.ReleaseWindowFromGPUDevice(g.gpu, g.window)
-        } 
-
-        log.debug("RELEASE: window")
-        sdl.DestroyWindow(g.window)
-
-        if g.gpu != nil {
-            log.debug("RELEASE: gpu device")
-            sdl.DestroyGPUDevice(g.gpu)
-        }
+    switch g.current_scene {
+        case .None:
+            break;
+        case .Main:
+            if g.initialised do main_cleanup_scene()
+        case .Lighting:
+            if g.initialised do lighting_cleanup_scene()
     }
+
+    log.debug("Closing!")
+    sdl.Quit()
 }
